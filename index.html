@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
@@ -235,7 +235,7 @@
           <span class="music-icon" id="musicIcon">🎵</span>
           <div class="music-info">
             <div class="music-title">🕺 เพลงวันแม่แดนซ์สุดฮา 🎶</div>
-            <div class="music-sub" id="musicStatus">กำลังโหลดเพลง...</div>
+            <div class="music-sub" id="musicStatus">เปิดการ์ดแล้วเพลงจะดังเลย 🎶</div>
           </div>
           <button class="music-btn" id="musicBtn" onclick="toggleMusic(); event.stopPropagation();">▶</button>
         </div>
@@ -276,13 +276,26 @@
     }
   }
 
+  // ---- Song config ----
+  const SONG_ID = 'Ly3Jkf44cnQ';
+  const BASE_SRC = `https://www.youtube.com/embed/${SONG_ID}?enablejsapi=1&playsinline=1&rel=0&modestbranding=1`;
+  const AUTO_SRC = `https://www.youtube.com/embed/${SONG_ID}?autoplay=1&enablejsapi=1&playsinline=1&rel=0&modestbranding=1&mute=0`;
+  let isPlaying = false;
   let isOpen = false;
+
   function openCard() {
     if (isOpen) return;
     isOpen = true;
+
+    // 🔑 KEY: Set iframe src with autoplay=1 HERE — still inside the user-gesture call stack.
+    // This is the only reliable way to trigger autoplay on mobile (iOS/Android).
+    const iframe = document.getElementById('ytPlayer');
+    iframe.src = AUTO_SRC;
+    setMusicUI(true);
+
     const scene = document.getElementById('scene');
     const cardCover = document.getElementById('cardCover');
-    const cardOpen = document.getElementById('cardOpen');
+    const cardOpen  = document.getElementById('cardOpen');
     scene.onclick = null;
     scene.style.cursor = 'default';
     cardCover.style.animation = 'flipOpen 0.7s cubic-bezier(0.4,0,0.2,1) forwards';
@@ -290,59 +303,27 @@
       cardCover.style.display = 'none';
       cardOpen.classList.add('visible');
       burstConfetti();
-      setTimeout(() => autoPlayMusic(), 800);
     }, 650);
   }
 
-  let player = null;
-  let playerReady = false;
-  let isPlaying = false;
-  const SONG_ID = 'Ly3Jkf44cnQ';
-
-  window.onYouTubeIframeAPIReady = function() {
-    player = new YT.Player('ytPlayer', {
-      height: '1', width: '1', videoId: SONG_ID,
-      playerVars: { autoplay: 0, controls: 0, playsinline: 1, rel: 0, modestbranding: 1 },
-      events: {
-        onReady: function() {
-          playerReady = true;
-          document.getElementById('musicStatus').textContent = 'แตะปุ่มเพื่อเปิดเพลง 🎶';
-          document.getElementById('musicBtn').textContent = '▶';
-        },
-        onStateChange: function(e) {
-          if (e.data === YT.PlayerState.PLAYING) {
-            isPlaying = true;
-            document.getElementById('musicBtn').textContent = '⏸';
-            document.getElementById('musicIcon').textContent = '🎶';
-            document.getElementById('musicStatus').textContent = 'กำลังเล่น 🕺💃';
-          } else if (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) {
-            isPlaying = false;
-            document.getElementById('musicBtn').textContent = '▶';
-            document.getElementById('musicIcon').textContent = '🎵';
-            document.getElementById('musicStatus').textContent = 'หยุดชั่วคราว ⏸';
-          }
-        },
-        onError: function() {
-          document.getElementById('musicStatus').textContent = 'กด ▶ เพื่อเปิดเพลง';
-        }
-      }
-    });
-  };
-
-  (function() {
-    const tag = document.createElement('script');
-    tag.src = 'https://www.youtube.com/iframe_api';
-    document.head.appendChild(tag);
-  })();
-
-  function autoPlayMusic() {
-    if (playerReady && player) player.playVideo();
+  function setMusicUI(playing) {
+    isPlaying = playing;
+    document.getElementById('musicBtn').textContent    = playing ? '⏸' : '▶';
+    document.getElementById('musicIcon').textContent   = playing ? '🎶' : '🎵';
+    document.getElementById('musicStatus').textContent = playing ? 'กำลังเล่น 🕺💃' : 'หยุดชั่วคราว ⏸';
   }
 
   function toggleMusic() {
-    if (!playerReady || !player) { document.getElementById('musicStatus').textContent = 'กำลังโหลด...'; return; }
-    if (isPlaying) player.pauseVideo();
-    else player.playVideo();
+    const iframe = document.getElementById('ytPlayer');
+    if (isPlaying) {
+      // Pause: reload src without autoplay
+      iframe.src = BASE_SRC;
+      setMusicUI(false);
+    } else {
+      // Resume: set src with autoplay=1 (user gesture keeps this allowed)
+      iframe.src = AUTO_SRC;
+      setMusicUI(true);
+    }
   }
 </script>
 </body>
